@@ -121,19 +121,44 @@ chrome.runtime.onInstalled.addListener(async () => {
   await chrome.storage.local.set(merged);
 });
 
-chrome.tabs.onCreated.addListener((tab) => {
+// 新しく開かれ、まだ最初のページを読み込み終えていないタブのID。
+// Service Worker が停止しても失われないよう storage.session にも保存する。
+const newTabIds = new Set();
+const newTabsReady = chrome.storage.session.get({ newTabIds: [] }).then((stored) => {
+  stored.newTabIds.forEach((id) => newTabIds.add(id));
+});
+
+function saveNewTabIds() {
+  return chrome.storage.session.set({ newTabIds: [...newTabIds] });
+}
+
+async function forgetNewTab(tabId) {
+  await newTabsReady;
+  if (newTabIds.delete(tabId)) await saveNewTabIds();
+}
+
+chrome.tabs.onCreated.addListener(async (tab) => {
+  if (!tab.id) return;
+  await newTabsReady;
+  newTabIds.add(tab.id);
+  saveNewTabIds();
   const url = tab.pendingUrl || tab.url;
-  if (tab.id && url) {
-    enforceLimitForTab(tab.id, url);
+  if (url) enforceLimitForTab(tab.id, url);
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  await newTabsReady;
+  // 既存タブでのページ移動や再読み込みは対象外
+  if (!newTabIds.has(tabId)) return;
+
+  const url = changeInfo.url || tab.url || tab.pendingUrl;
+  if (changeInfo.url || changeInfo.status === "loading") {
+    await enforceLimitForTab(tabId, url);
+  }
+  // 最初のWebページを読み込み終えたら、以後は既存タブとして扱う
+  if (changeInfo.status === "complete" && isTargetScheme(tab.url)) {
+    await forgetNewTab(tabId);
   }
 });
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (changeInfo.url) {
-    enforceLimitForTab(tabId, changeInfo.url);
-    return;
-  }
-  if (changeInfo.status === "loading" && (tab.url || tab.pendingUrl)) {
-    enforceLimitForTab(tabId, tab.url || tab.pendingUrl);
-  }
-});
+chrome.tabs.onRemoved.addListener(forgetNewTab);
