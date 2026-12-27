@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Tab URL Limiter",
+  "version": "1.0.0",
+  "description": "同じURLのタブが指定した上限数を超えたら新規タブを閉じて既存タブへ移動します。",
+  "permissions": ["tabs", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tab URL Limiter"
+  }
+}

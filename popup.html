@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tab URL Limiter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1>Tab URL Limiter</h1>
+        <label class="switch" title="制限の有効 / 無効">
+          <input id="enabled" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <section class="field">
+        <label for="maxTabs">同じURLの最大タブ数</label>
+        <div class="inline-input">
+          <input id="maxTabs" type="number" min="1" max="50" step="1" />
+          <span class="unit">個まで許可</span>
+        </div>
+        <p class="hint">例: 1 = 2個目から制限 / 2 = 3個目から制限</p>
+      </section>
+
+      <section class="field">
+        <label for="matchMode">URL一致ルール</label>
+        <select id="matchMode">
+          <option value="ignoreHash">ハッシュ(#)を無視</option>
+          <option value="exact">完全一致</option>
+          <option value="ignoreQuery">クエリ(?)とハッシュ(#)を無視</option>
+        </select>
+      </section>
+
+      <section class="field">
+        <label for="scope">カウント対象範囲</label>
+        <select id="scope">
+          <option value="all">すべてのウィンドウ</option>
+          <option value="window">同じウィンドウ内のみ</option>
+        </select>
+      </section>
+
+      <section class="field">
+        <label for="switchTarget">移動先の既存タブ</label>
+        <select id="switchTarget">
+          <option value="recent">直前に開いていたタブ</option>
+          <option value="oldest">最初に開いたタブ</option>
+        </select>
+      </section>
+
+      <section class="field">
+        <label for="excludePatterns">除外リスト（1行に1つ、部分一致）</label>
+        <textarea
+          id="excludePatterns"
+          rows="4"
+          placeholder="例:&#10;localhost&#10;docs.google.com"
+        ></textarea>
+      </section>
+
+      <footer class="footer">
+        <span id="status" class="status" role="status" aria-live="polite"></span>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
